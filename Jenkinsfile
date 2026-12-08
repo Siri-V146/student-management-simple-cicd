@@ -59,6 +59,15 @@ pipeline {
                 '''
             }
         }
+
+        stage('Start Continuous Monitoring') {
+            steps {
+                bat '''
+                    powershell -NoProfile -ExecutionPolicy Bypass -Command "$logDir = Join-Path $env:WORKSPACE 'logs'; New-Item -ItemType Directory -Force -Path $logDir | Out-Null; $pidFile = Join-Path $logDir 'monitor.pid'; if (Test-Path $pidFile) { $oldPid = Get-Content $pidFile; Stop-Process -Id $oldPid -Force -ErrorAction SilentlyContinue; Remove-Item $pidFile -Force }; $process = Start-Process -FilePath $env:PYTHON_EXE -ArgumentList 'monitor.py' -WorkingDirectory $env:WORKSPACE -WindowStyle Hidden -RedirectStandardOutput (Join-Path $logDir 'monitor-output.log') -RedirectStandardError (Join-Path $logDir 'monitor-error.log') -PassThru; $process.Id | Set-Content $pidFile; Start-Sleep -Seconds 2; if ($process.HasExited) { Write-Error 'Monitoring process failed to start'; exit 1 }; Write-Output ('Continuous monitoring started. Process ID: ' + $process.Id)"
+                '''
+            }
+        }
+
     }
 
     post {
