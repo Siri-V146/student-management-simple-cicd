@@ -63,3 +63,4 @@ form.addEventListener("submit", event => {
 
 search.addEventListener("input", renderStudents);
 renderStudents();
+// Testing automatic Jenkins CI/CD triggering
