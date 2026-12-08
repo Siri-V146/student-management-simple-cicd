@@ -1,8 +1,8 @@
+
 pipeline {
     agent any
 
     options {
-        // Use one explicit checkout stage in the Jenkins Stage View.
         skipDefaultCheckout(true)
     }
 
@@ -43,21 +43,16 @@ pipeline {
         }
 
         stage('Run Container') {
-            when {
-                branch 'main'
-            }
             steps {
                 bat '''
                     docker rm -f %CONTAINER_NAME% >NUL 2>&1
                     docker run -d --restart unless-stopped --name %CONTAINER_NAME% -p %APP_PORT%:80 %APP_IMAGE%
+                    if errorlevel 1 exit /b 1
                 '''
             }
         }
 
         stage('Deployment Health Check') {
-            when {
-                branch 'main'
-            }
             steps {
                 bat '''
                     powershell -NoProfile -ExecutionPolicy Bypass -Command "$ok=$false; for($i=0; $i -lt 15; $i++){ try { $r=Invoke-WebRequest -Uri 'http://localhost:%APP_PORT%/' -UseBasicParsing -TimeoutSec 3; if($r.StatusCode -eq 200){$ok=$true; break} } catch {}; Start-Sleep -Seconds 2 }; if(-not $ok){ Write-Error 'Application health check failed'; exit 1 }; Write-Output 'Application is available at http://localhost:%APP_PORT%/'"
@@ -68,7 +63,7 @@ pipeline {
 
     post {
         success {
-            echo 'SUCCESS: tests passed, Docker image built, and application deployment verified.'
+            echo 'SUCCESS: tests passed, Docker image built, container deployed, and health check passed.'
         }
         failure {
             echo 'FAILED: open the failed stage and Console Output to identify the error.'
